@@ -176,13 +176,15 @@ def gerar_relatorio(resultado, prioridade):
 
     chave = os.environ.get("GEMINI_API_KEY", "")
 
-print("GEMINI_API_KEY encontrada:", bool(chave))
-print("Tamanho da chave:", len(chave))
+    print("GEMINI_API_KEY encontrada:", bool(chave))
+    print("Tamanho da chave:", len(chave))
 
-if not chave:
-    raise ValueError("A chave Gemini não foi recebida pelo GitHub Actions.")
+    if not chave:
+        raise ValueError(
+            "A chave Gemini não foi recebida pelo GitHub Actions."
+        )
 
-client = genai.Client(api_key=chave)
+    client = genai.Client(api_key=chave)
 
     prompt = f"""
     Você é um agente profissional de inteligência econômica.
