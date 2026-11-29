@@ -174,9 +174,15 @@ def classificar_prioridade(resultado):
 # 5. ANÁLISE COM GEMINI
 def gerar_relatorio(resultado, prioridade):
 
-    client = genai.Client(
-        api_key=os.environ["GEMINI_API_KEY"]
-    )
+    chave = os.environ.get("GEMINI_API_KEY", "")
+
+print("GEMINI_API_KEY encontrada:", bool(chave))
+print("Tamanho da chave:", len(chave))
+
+if not chave:
+    raise ValueError("A chave Gemini não foi recebida pelo GitHub Actions.")
+
+client = genai.Client(api_key=chave)
 
     prompt = f"""
     Você é um agente profissional de inteligência econômica.
