@@ -1,0 +1,3 @@
+pandas
+requests
+google-genai>=2.12.1,<3
