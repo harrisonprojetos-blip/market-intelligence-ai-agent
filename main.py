@@ -83,6 +83,31 @@ def salvar_dados(conexao, df):
     conexao.commit()
 
 
+# 3. EXPORTAÇÃO PARA POWER BI
+def exportar_csv(conexao):
+
+    df = pd.read_sql_query("""
+        SELECT
+            data,
+            indicador,
+            valor
+        FROM indicadores_economicos
+        ORDER BY data, indicador
+    """, conexao)
+
+    os.makedirs("data", exist_ok=True)
+
+    df.to_csv(
+        "data/indicadores.csv",
+        index=False,
+        encoding="utf-8"
+    )
+
+    print("CSV exportado com sucesso!")
+    print(f"{len(df)} registros exportados.")
+
+
+# 4. PREPARAÇÃO DO BANCO
 def preparar_banco(conexao):
 
     conexao.execute("""
@@ -98,7 +123,7 @@ def preparar_banco(conexao):
     conexao.commit()
 
 
-# 3. MOTOR DE DECISÃO
+# 5. MOTOR DE DECISÃO
 def avaliar_variacoes(conexao):
 
     resultados = []
@@ -140,7 +165,7 @@ def avaliar_variacoes(conexao):
     return pd.DataFrame(resultados)
 
 
-# 4. CLASSIFICAÇÃO DE PRIORIDADE
+# 6. CLASSIFICAÇÃO DE PRIORIDADE
 def classificar_prioridade(resultado):
 
     alertas = resultado[resultado["alerta"] == True]
@@ -171,7 +196,7 @@ def classificar_prioridade(resultado):
     }
 
 
-# 5. ANÁLISE COM GEMINI
+# 7. ANÁLISE COM GEMINI
 def gerar_relatorio(resultado, prioridade):
 
     chave = os.environ.get("GEMINI_API_KEY", "")
@@ -225,7 +250,7 @@ def gerar_relatorio(resultado, prioridade):
     return resposta.text
 
 
-# 6. ENVIO DO TELEGRAM
+# 8. ENVIO DO TELEGRAM
 def enviar_telegram(relatorio, prioridade):
 
     token = os.environ["TELEGRAM_BOT_TOKEN"]
@@ -260,41 +285,49 @@ def enviar_telegram(relatorio, prioridade):
     print("Relatório enviado ao Telegram!")
 
 
-# 7. EXECUÇÃO PRINCIPAL
+# 9. EXECUÇÃO PRINCIPAL
 def main():
 
     print("Iniciando Market Intelligence Agent...")
 
     conexao = sqlite3.connect("market_intelligence.db")
 
-    preparar_banco(conexao)
+    try:
 
-    for nome, codigo in INDICADORES.items():
+        preparar_banco(conexao)
 
-        print(f"Coletando {nome}...")
+        for nome, codigo in INDICADORES.items():
 
-        df = coletar_indicador(codigo, nome)
+            print(f"Coletando {nome}...")
 
-        salvar_dados(conexao, df)
+            df = coletar_indicador(codigo, nome)
 
-        print(f"{len(df)} registros coletados.")
+            salvar_dados(conexao, df)
 
-    resultado = avaliar_variacoes(conexao)
+            print(f"{len(df)} registros coletados.")
 
-    if resultado.empty:
-        raise ValueError("Não foi possível avaliar os indicadores.")
+        # Exportar base para o Power BI
+        exportar_csv(conexao)
 
-    prioridade = classificar_prioridade(resultado)
+        resultado = avaliar_variacoes(conexao)
 
-    print("Prioridade:", prioridade["prioridade"])
+        if resultado.empty:
+            raise ValueError(
+                "Não foi possível avaliar os indicadores."
+            )
 
-    relatorio = gerar_relatorio(resultado, prioridade)
+        prioridade = classificar_prioridade(resultado)
 
-    enviar_telegram(relatorio, prioridade)
+        print("Prioridade:", prioridade["prioridade"])
 
-    conexao.close()
+        relatorio = gerar_relatorio(resultado, prioridade)
 
-    print("Execução concluída com sucesso!")
+        enviar_telegram(relatorio, prioridade)
+
+        print("Execução concluída com sucesso!")
+
+    finally:
+        conexao.close()
 
 
 if __name__ == "__main__":
