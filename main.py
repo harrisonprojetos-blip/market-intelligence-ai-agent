@@ -4,7 +4,7 @@ import sqlite3
 import requests
 import pandas as pd
 
-from datetime import date
+from datetime import date, datetime
 from google import genai
 
 
@@ -83,7 +83,7 @@ def salvar_dados(conexao, df):
     conexao.commit()
 
 
-# 3. EXPORTAÇÃO PARA POWER BI
+# 3. EXPORTAÇÃO DOS INDICADORES PARA POWER BI
 def exportar_csv(conexao):
 
     df = pd.read_sql_query("""
@@ -103,7 +103,7 @@ def exportar_csv(conexao):
         encoding="utf-8"
     )
 
-    print("CSV exportado com sucesso!")
+    print("CSV de indicadores exportado com sucesso!")
     print(f"{len(df)} registros exportados.")
 
 
@@ -117,6 +117,17 @@ def preparar_banco(conexao):
             indicador TEXT NOT NULL,
             valor REAL NOT NULL,
             UNIQUE(data, indicador)
+        )
+    """)
+
+    conexao.execute("""
+        CREATE TABLE IF NOT EXISTS relatorios_ia (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data_referencia DATE NOT NULL,
+            data_geracao TIMESTAMP NOT NULL,
+            modelo_ia TEXT NOT NULL,
+            prioridade TEXT,
+            relatorio TEXT NOT NULL
         )
     """)
 
@@ -250,7 +261,59 @@ def gerar_relatorio(resultado, prioridade):
     return resposta.text
 
 
-# 8. ENVIO DO TELEGRAM
+# 8. SALVAMENTO DO RELATÓRIO DA IA
+def salvar_relatorio(conexao, relatorio, prioridade):
+
+    conexao.execute("""
+        INSERT INTO relatorios_ia (
+            data_referencia,
+            data_geracao,
+            modelo_ia,
+            prioridade,
+            relatorio
+        )
+        VALUES (?, ?, ?, ?, ?)
+    """, (
+        date.today().isoformat(),
+        datetime.now().isoformat(timespec="seconds"),
+        MODELO,
+        prioridade["prioridade"],
+        relatorio
+    ))
+
+    conexao.commit()
+
+    print("Relatório da IA salvo no SQLite!")
+
+
+# 9. EXPORTAÇÃO DOS RELATÓRIOS PARA POWER BI
+def exportar_relatorios_csv(conexao):
+
+    df = pd.read_sql_query("""
+        SELECT
+            id,
+            data_referencia,
+            data_geracao,
+            modelo_ia,
+            prioridade,
+            relatorio
+        FROM relatorios_ia
+        ORDER BY data_geracao DESC
+    """, conexao)
+
+    os.makedirs("data", exist_ok=True)
+
+    df.to_csv(
+        "data/relatorios_ia.csv",
+        index=False,
+        encoding="utf-8"
+    )
+
+    print("CSV de relatórios da IA exportado com sucesso!")
+    print(f"{len(df)} relatórios exportados.")
+
+
+# 10. ENVIO DO TELEGRAM
 def enviar_telegram(relatorio, prioridade):
 
     token = os.environ["TELEGRAM_BOT_TOKEN"]
@@ -285,7 +348,7 @@ def enviar_telegram(relatorio, prioridade):
     print("Relatório enviado ao Telegram!")
 
 
-# 9. EXECUÇÃO PRINCIPAL
+# 11. EXECUÇÃO PRINCIPAL
 def main():
 
     print("Iniciando Market Intelligence Agent...")
@@ -306,7 +369,7 @@ def main():
 
             print(f"{len(df)} registros coletados.")
 
-        # Exportar base para o Power BI
+        # Exportar indicadores para Power BI
         exportar_csv(conexao)
 
         resultado = avaliar_variacoes(conexao)
@@ -320,8 +383,20 @@ def main():
 
         print("Prioridade:", prioridade["prioridade"])
 
+        # Gerar relatório com Gemini
         relatorio = gerar_relatorio(resultado, prioridade)
 
+        # Salvar relatório no banco
+        salvar_relatorio(
+            conexao,
+            relatorio,
+            prioridade
+        )
+
+        # Exportar histórico de relatórios para Power BI
+        exportar_relatorios_csv(conexao)
+
+        # Enviar relatório pelo Telegram
         enviar_telegram(relatorio, prioridade)
 
         print("Execução concluída com sucesso!")
