@@ -1,0 +1,37 @@
+id,data_referencia,data_geracao,modelo_ia,prioridade,relatorio
+1,2026-12-02,2026-12-02T10:49:54,gemini-3.1-flash-lite,ALTA,"**RELATÓRIO DE INTELIGÊNCIA ECONÔMICA**
+**Data de Referência:** 02 de dezembro de 2026
+**Nível de Prioridade:** ALTA
+
+---
+
+### 1. Resumo Executivo
+O cenário econômico apresenta estabilidade na política monetária (Selic) e volatilidade cambial controlada, porém registra um sinal de alerta no índice de inflação ao consumidor (IPCA). A prioridade ""ALTA"" é sustentada pela variação atípica do IPCA, que apresentou uma desaceleração significativa em outubro de 2026, destoando do comportamento padrão monitorado.
+
+### 2. Indicadores em Alerta
+*   **IPCA (Índice Nacional de Preços ao Consumidor Amplo):**
+    *   **Data:** 2026-10-01
+    *   **Valor Atual:** 0,14%
+    *   **Valor Anterior:** 0,82%
+    *   **Variação:** -0,68 p.p.
+    *   **Status:** Alerta (A variação excede o limite estabelecido de 0,3 p.p.).
+
+### 3. Indicadores Normais
+*   **Selic (Taxa Básica de Juros):**
+    *   **Data:** 2026-12-02
+    *   **Valor Atual:** 13,75%
+    *   **Variação:** 0,0%
+    *   **Status:** Normal.
+*   **Dólar (Taxa de Câmbio):**
+    *   **Data:** 2026-12-01
+    *   **Valor Atual:** 5,5686
+    *   **Variação:** +0,33%
+    *   **Status:** Normal (A variação encontra-se dentro do limite de 2,0%).
+
+### 4. Interpretação Econômica
+*   **Fatos:** Observa-se uma manutenção da taxa Selic em patamar elevado (13,75%), indicando uma postura de política monetária contracionista ou de vigilância inflacionária prolongada. O IPCA apresentou uma queda acentuada em outubro. O câmbio permanece estável com variações marginais.
+*   **Hipóteses:** A queda acentuada do IPCA (de 0,82% para 0,14%) pode sugerir uma desaceleração abrupta da demanda agregada, sazonalidade em preços administrados ou impacto defasado da política de juros altos. A ausência de reação na Selic, apesar da queda no IPCA, pode indicar que a autoridade monetária aguarda dados confirmatórios antes de sinalizar qualquer flexibilização na política de juros.
+
+### 5. Limitações da Análise
+*   **Diferença de Frequência:** Os dados de IPCA são referentes ao início de outubro de 2026, enquanto Selic e Dólar refletem dados de dezembro de 2026. Esta defasagem temporal de dois meses no dado inflacionário limita a precisão da correlação imediata entre a desaceleração de preços e o nível atual da taxa Selic.
+*   **Escopo de Dados:** Esta análise restringe-se exclusivamente aos indicadores fornecidos, não incorporando variáveis exógenas como balança comercial, expectativas de mercado (Focus) ou indicadores de atividade industrial que poderiam contextualizar a causa da queda do IPCA."
