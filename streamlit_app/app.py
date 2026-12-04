@@ -3,14 +3,12 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-# CONFIGURACAO
 st.set_page_config(
     page_title="Market Intelligence Dashboard",
     page_icon="📊",
     layout="wide"
 )
 
-# FONTES DE DADOS
 URL_INDICADORES = (
     "https://raw.githubusercontent.com/"
     "harrisonprojetos-blip/market-intelligence-ai-agent/"
@@ -23,11 +21,13 @@ URL_RELATORIOS = (
     "main/data/relatorios_ia.csv"
 )
 
-# CARREGAMENTO
 @st.cache_data(ttl=300)
 def carregar_dados():
     indicadores = pd.read_csv(URL_INDICADORES)
     relatorios = pd.read_csv(URL_RELATORIOS)
+
+    indicadores.columns = indicadores.columns.str.strip().str.lower()
+    relatorios.columns = relatorios.columns.str.strip().str.lower()
 
     return indicadores, relatorios
 
@@ -37,12 +37,19 @@ except Exception as erro:
     st.error(f"Erro ao carregar os dados: {erro}")
     st.stop()
 
-# TRATAMENTO
-df["DATA"] = pd.to_datetime(df["DATA"], errors="coerce")
-df["VALOR"] = pd.to_numeric(df["VALOR"], errors="coerce")
-df = df.dropna(subset=["DATA", "VALOR"])
+# VALIDAR COLUNAS
+colunas_necessarias = {"data", "valor", "indicador"}
 
-df = df.sort_values("DATA")
+if not colunas_necessarias.issubset(df.columns):
+    st.error(f"Colunas encontradas: {list(df.columns)}")
+    st.stop()
+
+# TRATAMENTO
+df["data"] = pd.to_datetime(df["data"], errors="coerce")
+df["valor"] = pd.to_numeric(df["valor"], errors="coerce")
+
+df = df.dropna(subset=["data", "valor"])
+df = df.sort_values("data")
 
 # CABECALHO
 st.title("📊 Market Intelligence Dashboard")
@@ -52,8 +59,12 @@ st.caption(
 
 st.divider()
 
-# FILTRO DE INDICADORES
-indicadores_disponiveis = sorted(df["INDICADOR"].dropna().unique())
+# FILTROS
+st.sidebar.header("Dashboard Filters")
+
+indicadores_disponiveis = sorted(
+    df["indicador"].dropna().unique()
+)
 
 selecionados = st.sidebar.multiselect(
     "Selecione os indicadores",
@@ -61,66 +72,91 @@ selecionados = st.sidebar.multiselect(
     default=indicadores_disponiveis
 )
 
+if not selecionados:
+    st.warning("Selecione pelo menos um indicador.")
+    st.stop()
+
 dados_filtrados = df[
-    df["INDICADOR"].isin(selecionados)
+    df["indicador"].isin(selecionados)
 ].copy()
 
 # KPIS
 st.subheader("Economic Overview")
 
-colunas = st.columns(len(selecionados)) if selecionados else []
+colunas = st.columns(len(selecionados))
 
 for coluna, indicador in zip(colunas, selecionados):
-    dados_indicador = dados_filtrados[
-        dados_filtrados["INDICADOR"] == indicador
-    ].sort_values("DATA")
+    historico = dados_filtrados[
+        dados_filtrados["indicador"] == indicador
+    ].sort_values("data")
 
-    ultimo = dados_indicador.iloc[-1]
+    ultimo = historico.iloc[-1]
 
     coluna.metric(
         label=indicador,
-        value=f"{ultimo['VALOR']:.4f}",
-        delta=f"Data: {ultimo['DATA'].strftime('%d/%m/%Y')}"
+        value=f"{ultimo['valor']:.4f}",
+        delta=ultimo["data"].strftime("%d/%m/%Y")
     )
 
-# GRAFICO HISTORICO
+# GRAFICO
+st.divider()
 st.subheader("Historical Indicators")
 
-if not dados_filtrados.empty:
-    fig = px.line(
-        dados_filtrados,
-        x="DATA",
-        y="VALOR",
-        color="INDICADOR",
-        markers=True,
-        title="Economic Indicators Over Time"
-    )
+fig = px.line(
+    dados_filtrados,
+    x="data",
+    y="valor",
+    color="indicador",
+    markers=True,
+    title="Economic Indicators Over Time"
+)
 
-    fig.update_layout(
-        hovermode="x unified",
-        xaxis_title="Date",
-        yaxis_title="Value",
-        legend_title="Indicator"
-    )
+fig.update_layout(
+    hovermode="x unified",
+    xaxis_title="Date",
+    yaxis_title="Value",
+    legend_title="Indicator"
+)
 
-    st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, use_container_width=True)
 
-# TABELA DE DADOS
+# TABELA
 st.subheader("Indicator Data")
 
 st.dataframe(
-    dados_filtrados.sort_values("DATA", ascending=False),
-    use_container_width=True
+    dados_filtrados.sort_values("data", ascending=False),
+    use_container_width=True,
+    hide_index=True
 )
 
 # RELATORIOS IA
 st.divider()
 st.subheader("AI Market Intelligence Reports")
 
-st.dataframe(
-    relatorios,
-    use_container_width=True
-)
+if not relatorios.empty:
+    if "data_geracao" in relatorios.columns:
+        relatorios["data_geracao"] = pd.to_datetime(
+            relatorios["data_geracao"], errors="coerce"
+        )
+        relatorios = relatorios.sort_values(
+            "data_geracao", ascending=False
+        )
 
+    for _, relatorio in relatorios.iterrows():
+        data = relatorio.get("data_geracao", "Data indisponível")
+        prioridade = relatorio.get("prioridade", "Não informada")
+        texto = relatorio.get("relatorio", "Relatório indisponível")
+
+        if pd.notna(data) and isinstance(data, pd.Timestamp):
+            data = data.strftime("%d/%m/%Y %H:%M")
+
+        with st.expander(
+            f"Relatório: {data} | Prioridade: {prioridade}"
+        ):
+            st.markdown(str(texto))
+else:
+    st.info("Nenhum relatório de IA disponível.")
+
+st.divider()
 st.caption("Data source: Central Bank of Brazil (BCB)")
 st.caption("Developed with Python, Streamlit and Plotly.")
