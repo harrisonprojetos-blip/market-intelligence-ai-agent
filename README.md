@@ -72,6 +72,8 @@ The dashboard features:
 
 Dashboard file: [`powerbi/Market_Intelligence_Dashboard.pbix`](powerbi/Market_Intelligence_Dashboard.pbix).
 
+Link Streamlit: (https://sample-superstore-analytics.streamlit.app/).
+
 ## Automation and Data Updates
 
 The agent uses GitHub Actions to execute its data processing workflow on a scheduled basis.
